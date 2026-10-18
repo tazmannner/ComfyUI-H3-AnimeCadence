@@ -79,7 +79,9 @@ show up in ComfyUI's template browser under this pack).
 
 1. Measures how much the picture changes frame to frame.
 2. Splits the clip into hold slots (one per drawing). `auto` tries "every 2" and "every 3" at every
-   starting phase and picks the one that best matches the changes H3 already made.
+   starting phase and picks the one that best matches the changes H3 already made, shot by shot: footage
+   that is already on 2s (a style LoRA, a Drawing De-rope burst) keeps its own drawings even when each
+   shot has a different phase, instead of a one-frame-off grid holding every drawing twice (4s).
 3. In each slot, keeps one frame and repeats it. `pick = sharpest` uses the frame with the crispest
    lines (Laplacian variance), so smeared in-betweens are dropped.
 

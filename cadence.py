@@ -56,6 +56,54 @@ def token_fours_starts(T):
     return [0] + [f for f in range(5, T) if f % 17 in (0, 5, 9, 13)]
 
 
+def auto_starts(d, n_opts=(2, 3), switch=4.0, cut=8.0):
+    """Follow the cadence the clip already has, section by section.
+    d[t] = change from frame t-1 to t. A (hold n, phase) grid is good where the real changes land on its slot
+    boundaries and only near-duplicates fall inside slots. One grid for the whole clip breaks on footage that is
+    already on 2s in some shots (a style LoRA, Drawing De-rope bursts) with a different phase per shot: a grid one
+    frame off holds each drawing AND its near-duplicate twin, i.e. 4s. So the grid is chosen per frame (Viterbi):
+    cost = motion hidden inside slots (threes x1.25: they hide more frames, so they must fit clearly better),
+    `switch` x the typical change to move to another grid, free on shot cuts (change > `cut` x typical)."""
+    T = len(d)
+    if T < 3:
+        return list(range(T))
+    states = [(n, o) for n in n_opts for o in range(n)]
+    # typical size of one *moving* step (held/duplicate frames would drag a plain median towards 0)
+    s = sorted(d[1:])
+    hi = s[int(0.9 * (len(s) - 1))]
+    moving = [x for x in s if x > 0.3 * hi]
+    ref = max(moving[len(moving) // 2] if moving else hi, 1e-3)
+    INF = float("inf")
+    cost = [0.0 if (0 - o) % n == 0 else INF for n, o in states]  # frame 0 always starts a drawing
+    back = []
+    for t in range(1, T):
+        sw = 0.0 if d[t] > cut * ref else switch * ref
+        b = min(range(len(states)), key=lambda i: cost[i])
+        new, bp = [], []
+        for i, (n, o) in enumerate(states):
+            c, j = (cost[i], i) if cost[i] <= cost[b] + sw else (cost[b] + sw, b)
+            if (t - o) % n != 0:
+                c += d[t] * (1.25 if n == 3 else 1.0)
+            new.append(c)
+            bp.append(j)
+        cost = new
+        back.append(bp)
+    i = min(range(len(states)), key=lambda k: cost[k])
+    path = [i]
+    for t in range(T - 1, 0, -1):
+        i = back[t - 1][i]
+        path.append(i)
+    path.reverse()
+    starts = [t for t in range(T) if (t - states[path[t]][1]) % states[path[t]][0] == 0 or t == 0]
+    # a grid switch can leave a 1-frame hold: fold it into the previous drawing unless it is a cut
+    out = [starts[0]]
+    for t, nxt in zip(starts[1:], starts[2:] + [T]):
+        if nxt - t == 1 and t - out[-1] <= 3 and d[t] <= cut * ref and nxt < T:
+            continue
+        out.append(t)
+    return out
+
+
 def plan_holds(images, mode="twos", min_hold=2, max_hold=4, sensitivity=1.0, offset=0):
     """Return list of drawing start indices."""
     T = images.shape[0]
@@ -72,23 +120,10 @@ def plan_holds(images, mode="twos", min_hold=2, max_hold=4, sensitivity=1.0, off
     if mode == "h3_token_fours":
         return token_fours_starts(T)
     if mode in ("auto_twos", "auto_threes", "auto"):
-        # follow the cadence the clip already has: pick the (hold, phase) whose hold slots contain
-        # the least motion (changes should land on slot boundaries, not inside them)
         n_opts = {"auto_twos": (2,), "auto_threes": (3,), "auto": (2, 3)}[mode]
         g = _gray_small(images)
-        d = torch.tensor([0.0] + [_region_diff(g[t], g[t - 1]) for t in range(1, T)])
-        tot = d.sum().item() + 1e-6
-        best = None
-        for n in n_opts:
-            for off in range(n):
-                inside = sum(d[t].item() for t in range(1, T) if (t - off) % n != 0) / tot
-                # a threes grid hides more frames, so it must fit clearly better to win
-                score = inside * (1.25 if n == 3 else 1.0)
-                if best is None or score < best[0]:
-                    best = (score, n, off)
-        _, n, off = best
-        starts = list(range(off, T, n))
-        return starts if starts and starts[0] == 0 else [0] + starts
+        d = [0.0] + [_region_diff(g[t], g[t - 1]) for t in range(1, T)]
+        return auto_starts(d, n_opts)
     # adaptive: new drawing when the source has moved far enough from the held drawing
     g = _gray_small(images)
     steps = torch.tensor([_region_diff(g[t], g[t - 1]) for t in range(1, T)]) if T > 1 else torch.zeros(1)
