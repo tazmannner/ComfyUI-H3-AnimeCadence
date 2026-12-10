@@ -6,7 +6,7 @@ while the background and camera keep moving smoothly, the way anime is actually 
 
 ### Full Pipeline Breakdown Video (`3m 47s` — Cadence v2, 4-Frame VAE Anti-Stutter Fix, Satsuei Finish & 0.5 MP vs 1.0 MP Routes)
 
-[![H3 Anime Pipeline Update Breakdown — click to watch with audio](assets/h3_anime_update_breakdown.jpg)](assets/h3_anime_update_breakdown.mp4)
+[![H3 Anime Pipeline Update Breakdown — click to watch full 3m 47s video with audio](assets/h3_anime_update_breakdown_preview.webp)](assets/h3_anime_update_breakdown.mp4)
 
 *Click the preview above to watch the full narrated breakdown ([assets/h3_anime_update_breakdown.mp4](assets/h3_anime_update_breakdown.mp4)): `FastTail16 + Sol-Attn` (-39% speedup), `0.5 MP Relay` vs `1.0 MP RelayVSR`, `Anime Cadence v2` (`RAFT-Small` + 3D zoom guard + 2× sharper pan faces + 4-frame VAE lip-sync fix), and `Anime Satsuei Finish` (`6×` layer diff).*
 
