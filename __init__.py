@@ -10,18 +10,21 @@ import logging
 from .cadence import AnimeCadence, AnimeCadenceMeasure
 from .character_cadence import AnimeCadenceCharacter
 from .hold_guide import AnimeCadenceH3HoldGuide
+from .satsuei import AnimeSatsueiFinish
 
 NODE_CLASS_MAPPINGS = {
     "AnimeCadence": AnimeCadence,
     "AnimeCadenceMeasure": AnimeCadenceMeasure,
     "AnimeCadenceCharacter": AnimeCadenceCharacter,
     "AnimeCadenceH3HoldGuide": AnimeCadenceH3HoldGuide,
+    "AnimeSatsueiFinish": AnimeSatsueiFinish,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "AnimeCadence": "Anime Cadence: Hold on 2s/3s",
     "AnimeCadenceMeasure": "Anime Cadence: Measure",
     "AnimeCadenceCharacter": "Anime Cadence: Character Only",
     "AnimeCadenceH3HoldGuide": "H3 Hold Guide (experimental)",
+    "AnimeSatsueiFinish": "Anime Satsuei Finish (Ink + Bloom + Grain)",
 }
 
 # optional SAM v1 tracker: no hard dependency on segment-anything

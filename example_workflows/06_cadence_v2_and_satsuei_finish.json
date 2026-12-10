@@ -1,0 +1,341 @@
+{
+ "last_node_id": 7,
+ "last_link_id": 6,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "VHS_LoadVideoPath",
+   "pos": [
+    60,
+    80
+   ],
+   "size": [
+    380,
+    340
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "meta_batch",
+     "type": "VHS_BatchManager",
+     "link": null
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      1
+     ]
+    },
+    {
+     "name": "frame_count",
+     "type": "INT",
+     "links": []
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "links": [
+      5
+     ]
+    },
+    {
+     "name": "video_info",
+     "type": "VHS_VIDEOINFO",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_LoadVideoPath"
+   },
+   "widgets_values": [
+    "/path/to/your_1080p_h3_clip.mp4",
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    "None"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "AnimeCadence",
+   "pos": [
+    490,
+    80
+   ],
+   "size": [
+    400,
+    280
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 1
+    },
+    {
+     "name": "drawing_starts",
+     "type": "STRING",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": "report",
+     "type": "STRING",
+     "links": []
+    },
+    {
+     "name": "drawing_starts",
+     "type": "STRING",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "AnimeCadence"
+   },
+   "widgets_values": [
+    "auto",
+    "sharpest",
+    2,
+    4,
+    1.0,
+    0,
+    "follow"
+   ],
+   "title": "ANIME CADENCE v2 (camera=follow: 2s/3s cel + 1s pan/3D + cut lock)"
+  },
+  {
+   "id": 3,
+   "type": "AnimeCadenceMeasure",
+   "pos": [
+    940,
+    -80
+   ],
+   "size": [
+    380,
+    106
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 2
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "AnimeCadenceMeasure"
+   },
+   "widgets_values": [],
+   "title": "cadence AFTER"
+  },
+  {
+   "id": 4,
+   "type": "AnimeSatsueiFinish",
+   "pos": [
+    940,
+    80
+   ],
+   "size": [
+    380,
+    220
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      4
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "AnimeSatsueiFinish"
+   },
+   "widgets_values": [
+    0.08,
+    0.14,
+    0.85,
+    14.0,
+    0.012,
+    42
+   ],
+   "title": "ANIME SATSUEI FINISH (Ink + Highlight Bloom + BD Grain)"
+  },
+  {
+   "id": 5,
+   "type": "VHS_VideoCombine",
+   "pos": [
+    1370,
+    80
+   ],
+   "size": [
+    380,
+    392
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 5
+    },
+    {
+     "name": "meta_batch",
+     "type": "VHS_BatchManager",
+     "link": null
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Filenames",
+     "type": "VHS_FILENAMES",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_VideoCombine"
+   },
+   "widgets_values": {
+    "frame_rate": 24,
+    "loop_count": 0,
+    "filename_prefix": "AnimeCadence/cadence_v2_satsuei",
+    "format": "video/h264-mp4",
+    "pix_fmt": "yuv420p",
+    "crf": 14,
+    "save_metadata": true,
+    "trim_to_audio": false,
+    "pingpong": false,
+    "save_output": true,
+    "videopreview": {
+     "hidden": false,
+     "paused": false,
+     "params": {}
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "Note",
+   "pos": [
+    60,
+    -310
+   ],
+   "size": [
+    780,
+    340
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "06 ANIME CADENCE v2 + SATSUEI FINISH (RECOMMENDED POST-PROCESS)\n\nDrop any finished 1080p MiniMax H3 clip into Load Video (Path).\n\n1. Anime Cadence (camera = follow):\n   - Locks every hard shot cut (holds never cross a cut).\n   - Uses GPU RAFT-Small dense optical flow (with automatic OpenCV Farneback fallback) + outer-border BG RANSAC.\n   - Pure 2D pans warp the crisp held drawing smoothly on 1s using Lanczos4 (zero face blur, zero pan judder).\n   - 3D zooms / push-ins / strong depth parallax stay on real 1s frames (zero background pulsation).\n\n2. Anime Satsuei Finish (~2.4 s per 5 s 1080p clip on GPU):\n   - ink_darken (0.08): subtly deepens thin dark ink lines without halos.\n   - bloom_strength (0.14) + bloom_threshold (0.85): optical T-filter glow on clouds, sparks & speculars while keeping bright sunlit skin crisp.\n   - grain_strength (0.012): subtle monochromatic Blu-ray grain that hides flat-cel banding."
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "IMAGE"
+  ],
+  [
+   2,
+   2,
+   0,
+   3,
+   0,
+   "IMAGE"
+  ],
+  [
+   3,
+   2,
+   0,
+   4,
+   0,
+   "IMAGE"
+  ],
+  [
+   4,
+   4,
+   0,
+   5,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   1,
+   2,
+   5,
+   1,
+   "AUDIO"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

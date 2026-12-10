@@ -54,7 +54,8 @@ Character-only holds take any mask; SAM2 or this pack's SAM v1 tracker are just 
 
 | node | what it does | example workflow |
 |---|---|---|
-| **Anime Cadence: Hold on 2s/3s** | re-times any clip onto 2s/3s; `auto` follows the hold length + phase H3 already chose; keeps the sharpest frame of each hold | [01](example_workflows/01_anime_cadence_on_a_clip.json), [02](example_workflows/02_h3_t2v_plus_anime_cadence.json) |
+| **Anime Cadence: Hold on 2s/3s** | re-times any clip onto 2s/3s with shot-cut locking; `auto` follows the hold length + phase H3 already chose; `camera=follow` keeps 2D pans and 3D moves smooth on 1s with zero zoom pulsation or face blur | [01](example_workflows/01_anime_cadence_on_a_clip.json), [02](example_workflows/02_h3_t2v_plus_anime_cadence.json), [06](example_workflows/06_cadence_v2_and_satsuei_finish.json) |
+| **Anime Satsuei Finish (Ink + Bloom + Grain)** | fast GPU 2D anime compositing finish (~2.4 s / 5 s at 1080p): deepens thin dark ink lines, adds subtle optical highlight T-filter bloom (`threshold=0.85` keeps sunlit skin crisp), and fine monochromatic BD grain | [06](example_workflows/06_cadence_v2_and_satsuei_finish.json) |
 | **Anime Cadence: Measure** | prints how much of a clip is on 1s / 2s / 3s | [01](example_workflows/01_anime_cadence_on_a_clip.json) |
 | **Anime Cadence: Character Only** | holds only the masked character on 2s/3s; background/camera stay on ones. Takes **any** per-frame mask | [03](example_workflows/03_optional_character_cadence_sam2.json), [04](example_workflows/04_optional_character_cadence_sam_v1.json) |
 
@@ -91,8 +92,23 @@ show up in ComfyUI's template browser under this pack).
 | `pick` | `sharpest`, `first` (keeps one-frame impact flashes), `middle` | always |
 | `min_hold` / `max_hold` / `sensitivity` | bounds and eagerness of `adaptive` | adaptive only |
 | `offset` | starting phase | fixed modes only |
+| `camera` | what happens while the camera moves: `hold` (default, whole frame held, camera steps on 2s), `smooth` (camera moves stay on 1s, holds only where the camera is still), `follow` (**v2 recommended**: dense GPU RAFT-Small optical flow with automatic Farneback fallback + outer-border background RANSAC + 3D zoom/parallax guard + Lanczos4 pan-warp + strict hard-cut lock. Pure 2D pans glide on 1s with crisp drawings on 2s/3s and zero face blur; 3D zooms/dolly parallax automatically stay on 1s with zero background pulsation). `smooth`/`follow` need OpenCV | always |
+| `drawing_starts` (input) | reuse the holds of an earlier run (wire its `drawing_starts` output), e.g. on a hires re-render of the same clip, instead of deciding them again | optional |
 
-Outputs: `images`, `report` (e.g. *"107 frames → 54 drawings (12.1 drawings/s). holds: 2s ×53"*), `drawing_starts`.
+Outputs: `images`, `report` (e.g. *"124 frames → 62 drawings (12.0 drawings/s @24fps). holds: 2s x62. camera=follow (raft_small): moving 57/124 (pan-warped 10, 3D/fallback-1s 21)"*), `drawing_starts`.
+
+### Anime Satsuei Finish (Ink + Bloom + Grain)
+
+A lightweight pure-PyTorch GPU compositing node (~2.4 s for 5 s / ~7 s for 15 s at 1920×1088 on an RTX 5090, zero extra installs) designed to sit right after **Anime Cadence**:
+
+| widget | default | what it does |
+|---|---|---|
+| `ink_darken` | `0.08` | subtly deepens thin dark top-hat ink lines without adding bright sharpening halos (`0` = off) |
+| `bloom_strength` | `0.14` | multi-scale optical T-filter screen glow on bright highlights, sparks, and skies (`0` = off) |
+| `bloom_threshold` | `0.85` | luma threshold for bloom; `0.85` keeps bright sunlit skin tones crisp while blooming clouds and sword sparks |
+| `bloom_radius` | `14.0` | diffusion radius (half-res pixels) |
+| `grain_strength` | `0.012` | subtle monochromatic Blu-ray luma grain (midtone-weighted) that masks flat-cel banding (`0` = off) |
+| `seed` | `42` | deterministic grain RNG seed |
 
 ### Anime Cadence: Character Only (optional, any mask)
 
@@ -180,7 +196,7 @@ Both need `ffmpeg`, `numpy` and `Pillow`.
 
 ## Limitations
 
-- Holding the whole frame on a moving camera also steps the camera; use Anime Cadence: Character Only for those shots.
+- Holding the whole frame on a moving camera also steps the camera; set `camera` to `follow` or `smooth`, or use Anime Cadence: Character Only for those shots.
 - `pick = sharpest` can swap an intended one-frame impact flash for a neighbouring crisp drawing (use `first`).
 - Character Only mode: one prompt per shot; a thin soft edge around the character shows one frame of older
   background during fast camera moves (raise `feather`).

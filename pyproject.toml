@@ -9,6 +9,7 @@ dependencies = []
 Repository = "https://github.com/tazmannner/ComfyUI-H3-AnimeCadence"
 
 [project.optional-dependencies]
+camera = ["opencv-python-headless"]
 sam = ["segment-anything"]
 
 [tool.comfy]

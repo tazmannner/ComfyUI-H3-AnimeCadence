@@ -548,7 +548,7 @@
     "Node name for S&R": "AnimeCadenceH3HoldGuide"
    },
    "widgets_values": [
-    "taeh3.safetensors",
+    "taeh3_full.safetensors",
     1024,
     576,
     107,
