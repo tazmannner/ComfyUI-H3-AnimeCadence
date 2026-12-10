@@ -11,24 +11,30 @@ import torch.nn.functional as F
 
 
 def _gray_small(images, size=128):
-    # images: (T,H,W,C) float 0..1  ->  (T,h,w) on images.device
-    x = images[..., :3].mean(-1, keepdim=False)[:, None]
-    T, _, H, W = x.shape
+    # images: (T,H,W,C) float 0..1  ->  (T,h,w) on images.device (chunked to avoid full-res float copies)
+    T, H, W = images.shape[:3]
     s = size / max(H, W)
     h, w = max(8, int(H * s)), max(8, int(W * s))
-    return F.interpolate(x, size=(h, w), mode="area")[:, 0]
+    out = torch.empty((T, h, w), dtype=images.dtype, device=images.device)
+    for s0 in range(0, T, 32):
+        c = images[s0:s0 + 32, ..., :3].mean(-1, keepdim=False)[:, None]
+        out[s0:s0 + c.shape[0]] = F.interpolate(c, size=(h, w), mode="area")[:, 0]
+    return out
 
 
 def _sharpness(images, size=384):
     """Laplacian variance per frame (higher = crisper lines, lower = smeared/ghosted)."""
-    x = images[..., :3].mean(-1)[:, None]
-    T, _, H, W = x.shape
+    T, H, W = images.shape[:3]
     s = min(1.0, size / max(H, W))
-    if s < 1.0:
-        x = F.interpolate(x, size=(int(H * s), int(W * s)), mode="area")
-    k = torch.tensor([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=x.dtype, device=x.device)[None, None]
-    lap = F.conv2d(x, k)
-    return lap.flatten(1).var(dim=1)
+    h, w = (int(H * s), int(W * s)) if s < 1.0 else (H, W)
+    k = torch.tensor([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=images.dtype, device=images.device)[None, None]
+    out = torch.empty((T,), dtype=images.dtype, device=images.device)
+    for s0 in range(0, T, 32):
+        c = images[s0:s0 + 32, ..., :3].mean(-1)[:, None]
+        if s < 1.0:
+            c = F.interpolate(c, size=(h, w), mode="area")
+        out[s0:s0 + c.shape[0]] = F.conv2d(c, k).flatten(1).var(dim=1)
+    return out
 
 
 def _region_diff(a, b, q=0.9):
@@ -173,10 +179,9 @@ def plan_holds(images, mode="twos", min_hold=2, max_hold=4, sensitivity=1.0, off
     return starts
 
 
-def apply_holds(images, starts, pick="sharpest", sharp=None, cuts=None):
-    T = images.shape[0]
+def pick_holds(T, starts, pick="sharpest", sharp=None, cuts=None):
+    """Choose the representative frame index for each hold slot without allocating a video copy."""
     bounds = list(starts) + [T]
-    out = images.clone()
     chosen = []
     prev = None
     for a, b in zip(bounds[:-1], bounds[1:]):
@@ -198,9 +203,18 @@ def apply_holds(images, starts, pick="sharpest", sharp=None, cuts=None):
                 i = best_i
             else:
                 i = ideal
-        out[a:b] = images[i]
         chosen.append(i)
         prev = i
+    return chosen
+
+
+def apply_holds(images, starts, pick="sharpest", sharp=None, cuts=None):
+    T = images.shape[0]
+    bounds = list(starts) + [T]
+    chosen = pick_holds(T, starts, pick=pick, sharp=sharp, cuts=cuts)
+    out = images.clone()
+    for (a, b), i in zip(zip(bounds[:-1], bounds[1:]), chosen):
+        out[a:b] = images[i]
     return out, chosen
 
 
@@ -275,19 +289,22 @@ class AnimeCadence:
             d = [x / 255.0 for x in est["residual"]] if est is not None and camera == "follow" else None
             starts = plan_holds(images, mode, min_hold, max_hold, sensitivity, offset, d=d, cuts=cuts)
         sharp = _sharpness(images) if pick == "sharpest" else None
-        out, chosen = apply_holds(images, starts, pick, sharp, cuts=cuts)
         _, h = runs_str(starts, T)
         n_cuts = sum(cuts)
         report = f"{T} frames -> {len(starts)} drawings ({len(starts) / T * 24:.1f} drawings/s @24fps). holds: {h}"
         if n_cuts:
             report += f" | cuts locked: {n_cuts}"
         if est is not None:
+            # Pick representative frames without allocating a throwaway full-res copy before apply_camera_with_stats
+            chosen = pick_holds(T, starts, pick=pick, sharp=sharp, cuts=cuts)
             moving = cam.moving_frames(est)
             out, cstats = cam.apply_camera_with_stats(images, starts, chosen, est, camera, moving)
             n_mv = sum(moving)
             report += f". camera={camera} ({cstats['backend']}): moving {n_mv}/{T}"
             if camera == "follow":
                 report += f" (pan-warped {cstats['pan_warped']}, 3D/fallback-1s {cstats['zoom_or_fallback_1s']})"
+        else:
+            out, chosen = apply_holds(images, starts, pick, sharp, cuts=cuts)
         return (out, report, ",".join(map(str, starts)))
 
 

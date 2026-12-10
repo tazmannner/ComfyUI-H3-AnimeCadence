@@ -45,7 +45,7 @@ def apply_satsuei_finish(
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     gen = torch.Generator(device=dev).manual_seed(int(seed) & 0xFFFFFFFFFFFFFFFF)
     N, H, W, C = images.shape
-    out = []
+    out = torch.empty_like(images)
     for s0 in range(0, N, batch):
         chunk = images[s0:s0 + batch]
         x = chunk[..., :3].to(dev, torch.float32).permute(0, 3, 1, 2)  # [B, 3, H, W]
@@ -76,8 +76,8 @@ def apply_satsuei_finish(
         res = x.clamp(0.0, 1.0).permute(0, 2, 3, 1).to(device=images.device, dtype=images.dtype)
         if C > 3:
             res = torch.cat([res, chunk[..., 3:]], dim=-1)
-        out.append(res)
-    return torch.cat(out, dim=0)
+        out[s0:s0 + res.shape[0]] = res
+    return out
 
 
 class AnimeSatsueiFinish:

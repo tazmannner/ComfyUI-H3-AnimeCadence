@@ -97,8 +97,11 @@ def _raft_flows(frames_np, cuts, an_w=AN_W):
         _RAFT_CACHE = of.raft_small(weights=of.Raft_Small_Weights.DEFAULT).eval()
     model = _RAFT_CACHE.to(dev)
 
-    x = torch.from_numpy(frames_np[..., :3]).float().permute(0, 3, 1, 2)
-    x = F.interpolate(x, size=(an_h, an_w), mode="area") * 2.0 - 1.0
+    # Downscale in 16-frame chunks to avoid allocating a full-res contiguous (T, 3, H, W) copy (saves ~9 GB on 15s 1080p)
+    x = torch.empty((T, 3, an_h, an_w), dtype=torch.float32)
+    for s0 in range(0, T, 16):
+        c = torch.from_numpy(frames_np[s0:s0 + 16, ..., :3]).float().permute(0, 3, 1, 2)
+        x[s0:s0 + c.shape[0]] = F.interpolate(c, size=(an_h, an_w), mode="area") * 2.0 - 1.0
 
     flows = [None] * T
     pairs = [t for t in range(1, T) if not cuts[t]]
